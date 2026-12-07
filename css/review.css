@@ -1,1 +1,41 @@
-/* Styles for the review view. */
+/* Review view. Scoped to #p-review. */
+#p-review .rv-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+#p-review .rv-nav-t { flex: 1; text-align: center; display: grid; justify-items: center; }
+#p-review .rv-nav h2 { margin: 0; }
+#p-review .rv-arrow { width: 46px; padding: 0; font-size: 26px; line-height: 1; }
+#p-review .rv-block { margin: 0 0 10px; }
+#p-review .rv-pct { margin: 0 0 8px; }
+
+/* Daily check-ins */
+#p-review .rv-days { display: grid; gap: 8px; }
+#p-review .rv-day { width: 100%; display: grid; grid-template-columns: 46px minmax(0, 1fr) 28px; gap: 10px; align-items: center; text-align: left; color: inherit; background: var(--card); border: 1px solid transparent; border-radius: 12px; padding: 10px 12px; min-height: 64px; }
+#p-review .rv-day.today { border-color: var(--acc); }
+#p-review .rv-day:disabled { opacity: .5; }
+#p-review .rv-day.done { background: color-mix(in srgb, var(--acc) 8%, var(--card)); }
+#p-review .rv-date { text-align: center; color: var(--mute); font-size: 11px; line-height: 1.1; }
+#p-review .rv-date b { display: block; color: var(--ink); font-size: 18px; }
+#p-review .rv-main { display: grid; gap: 3px; }
+#p-review .rv-main > b { font-size: 15px; }
+#p-review .rv-mini { display: flex; flex-wrap: wrap; gap: 2px 8px; color: var(--mute); font-size: 12px; }
+#p-review .rv-mini .ok { color: var(--ink); font-weight: 700; }
+#p-review .rv-badge { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-weight: 800; background: var(--bg); color: var(--mute); }
+#p-review .rv-badge.done { background: var(--acc-fill); color: #fff; }
+#p-review .rv-badge.part { border: 2px solid var(--acc); color: var(--acc); }
+
+/* Muscle volume bars */
+#p-review .rv-mrow { display: grid; grid-template-columns: 82px minmax(0, 1fr) 52px; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 14px; }
+#p-review .rv-mnum { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+#p-review .rv-mnum .muted { font-weight: 400; font-size: 12px; }
+#p-review .rv-track { position: relative; height: 14px; background: var(--card2); border-radius: 7px; overflow: hidden; }
+#p-review .rv-track i { position: absolute; top: 0; bottom: 0; }
+#p-review .rv-band { background: var(--ok-soft); }
+#p-review .rv-done { left: 0; background: var(--acc); border-radius: 7px 0 0 7px; opacity: .92; }
+#p-review .rv-plan { width: 3px; margin-left: -1.5px; background: var(--ink); }
+#p-review .rv-legend { margin: 8px 0 0; }
+
+/* Deload note, next week */
+#p-review .rv-reasons { margin: 4px 0 10px; padding-left: 18px; }
+#p-review .rv-next.deload { background: var(--deload-soft); }
+#p-review .rv-plan-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+#p-review .rv-plan-list li { display: flex; gap: 10px; }
+#p-review .rv-pd { width: 2.5em; color: var(--mute); font-weight: 700; flex: none; }
