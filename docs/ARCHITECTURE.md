@@ -21,13 +21,14 @@ js/ui/dom.js            DOM helpers, toast, dialogs
 js/ui/guide.js          form guide dialog
 js/ui/picker.js         exercise picker dialog (search, filters, variations)
 js/ui/timer.js          global rest timer
-js/ui/chart.js          SVG line chart
+js/ui/chart.js          SVG line chart (lineChart, autoChart)
+js/ui/hero.js           the streak / week / training-block card above the tabs
 js/ui/<view>.js         one module per tab (today, lifts, body, review, plan, settings)
 js/ui/session.js        full-screen workout mode
 js/app.js               bootstrap: load state, mount views, routing, service worker
 sw.js                   offline cache (bump VERSION on every release)
 tests/*.test.js         node:test unit tests for js/core (run `npm test`)
-tests/e2e.mjs           Playwright smoke test (run `npm run e2e`)
+tests/e2e.mjs           Playwright browser test: every tab, a workout, a deload week, import, offline (`npm run e2e`)
 ```
 
 Rules: `js/core/*` never touches the DOM (it runs in Node tests). Views only talk
@@ -191,6 +192,9 @@ export default {
 }
 ```
 
-`ctx = { store, go(viewId, params), today() }`. Shared UI helpers live in `js/ui/dom.js`,
+`ctx = { store, go(viewId, params), today() }`. Views may also export `dayChanged(ctx)`, called
+when the date rolls over while the app is open. Workout mode (`session.js`) is a full-screen dialog
+opened from Today; it keeps its in-progress state in `store.draft` and tells Today about changes
+with a `session-change` event on `document`. Shared UI helpers live in `js/ui/dom.js`,
 `guide.js`, `picker.js` and `timer.js` (see JSDoc there). Views style themselves in
 `css/<view>.css` using the tokens from `css/base.css`.
