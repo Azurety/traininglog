@@ -6,6 +6,7 @@ import { clone, isNum, uid, parse, ymd, mondayOf, todayStr } from "./util.js";
 export const KEY = "trainingLog.v1";          // historical name: never change it, or data is lost
 export const DRAFT_KEY = "trainingLog.draft"; // the in-progress workout
 export const PRE_V2_BACKUP_KEY = "trainingLog.v1.pre-v2";
+export const CORRUPT_KEY = "trainingLog.v1.unreadable"; // a copy of stored data that could not be parsed
 export const VERSION = 2;
 
 export function defaultSettings(today = todayStr()) {
@@ -133,22 +134,35 @@ export function migrate(raw, today = todayStr()) {
   };
 }
 
+/** True when a state holds no training data yet (a new phone or a wiped one). */
+export const isEmptyState = (st) => !Object.keys(st.days).length && !st.lifts.length && !st.body.length && !Object.keys(st.notes).length;
+
 /**
- * Merge a backup into the current state (backup wins on conflicts).
- * Returns { state, summary }.
+ * Merge a backup into the current state. Returns { state, summary }.
+ * - Into an empty phone it restores everything, including the edited plan and settings.
+ * - Otherwise it only ADDS what's missing and keeps what you already have: same-day
+ *   fields, notes and body entries already on the phone win, and your plan and
+ *   settings stay (a backup's plan is used only if you never edited yours).
  */
 export function mergeBackup(current, incoming, today = todayStr()) {
   const inc = migrate(incoming, today), cur = clone(current);
-  const summary = { days: 0, lifts: 0, body: 0, notes: 0 };
-  Object.entries(inc.days).forEach(([k, v]) => { cur.days[k] = { ...(cur.days[k] || {}), ...v }; summary.days++; });
-  Object.entries(inc.notes).forEach(([k, v]) => { cur.notes[k] = v; summary.notes++; });
+  const restore = isEmptyState(cur);
+  const summary = { days: 0, lifts: 0, body: 0, notes: 0, restored: restore };
+  Object.entries(inc.days).forEach(([k, v]) => {
+    const had = cur.days[k];
+    const merged = { ...v, ...(had || {}) };
+    if (!had || JSON.stringify(merged) !== JSON.stringify(had)) summary.days++;
+    cur.days[k] = merged;
+  });
+  Object.entries(inc.notes).forEach(([k, v]) => { if (!cur.notes[k]) { cur.notes[k] = v; summary.notes++; } });
   const ids = new Set(cur.lifts.map((l) => l.id));
   inc.lifts.forEach((l) => { if (!ids.has(l.id)) { cur.lifts.push(l); ids.add(l.id); summary.lifts++; } });
-  inc.body.forEach((b) => { cur.body = cur.body.filter((x) => x.date !== b.date).concat(b); summary.body++; });
+  const bodyDates = new Set(cur.body.map((b) => b.date));
+  inc.body.forEach((b) => { if (!bodyDates.has(b.date)) { cur.body.push(b); bodyDates.add(b.date); summary.body++; } });
   const names = new Set(cur.custom.map((c) => c.name.toLowerCase()));
   inc.custom.forEach((c) => { if (!names.has(c.name.toLowerCase())) cur.custom.push(c); });
-  if (incoming && obj(incoming.program)) cur.program = inc.program;
-  if (incoming && obj(incoming.settings)) cur.settings = inc.settings;
+  if (inc.program && (restore || !cur.program)) cur.program = inc.program;
+  if (restore && incoming && obj(incoming.settings)) cur.settings = inc.settings;
   return { state: cur, summary };
 }
 
@@ -165,8 +179,13 @@ export function createStore({ storage = globalThis.localStorage, today = todaySt
     get state() { return state; },
 
     load() {
-      let raw = null;
-      try { raw = JSON.parse(storage.getItem(KEY) || "null"); } catch (e) { raw = null; }
+      let raw = null, text = null;
+      try { text = storage.getItem(KEY); raw = JSON.parse(text || "null"); }
+      catch (e) {
+        raw = null;
+        // Never let the next save destroy data we couldn't read: keep the text aside.
+        try { if (text && !storage.getItem(CORRUPT_KEY)) storage.setItem(CORRUPT_KEY, text); } catch (e2) { /* ignore */ }
+      }
       if (raw && !raw.version) {
         // First run after the v2 update: keep an untouched copy of the old data.
         try { if (!storage.getItem(PRE_V2_BACKUP_KEY)) storage.setItem(PRE_V2_BACKUP_KEY, JSON.stringify(raw)); } catch (e) { /* ignore */ }
@@ -186,6 +205,13 @@ export function createStore({ storage = globalThis.localStorage, today = todaySt
       fn(state);
       store.save();
       subs.forEach((s) => s(info));
+      return state;
+    },
+
+    /** Re-read storage (another tab saved) and notify subscribers. */
+    reload() {
+      store.load();
+      subs.forEach((s) => s({ external: true }));
       return state;
     },
 

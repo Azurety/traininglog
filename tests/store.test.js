@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  KEY, DRAFT_KEY, PRE_V2_BACKUP_KEY, VERSION, defaultSettings, emptyState, migrate, mergeBackup, createStore, memoryStorage, cleanSet
+  KEY, DRAFT_KEY, PRE_V2_BACKUP_KEY, CORRUPT_KEY, VERSION, defaultSettings, emptyState, migrate, mergeBackup, createStore, memoryStorage, cleanSet
 } from "../js/core/store.js";
 
 const TODAY = "2026-12-07";
@@ -79,14 +79,29 @@ test("mergeBackup", () => {
   const before = JSON.stringify(cur);
   const { state, summary } = mergeBackup(cur, incoming, TODAY);
   assert.equal(JSON.stringify(cur), before); // input untouched
-  assert.deepEqual(summary, { days: 2, lifts: 1, body: 2, notes: 1 });
-  assert.deepEqual(state.days["2026-12-01"], { date: "2026-12-01", rope: false, walk: true, note: "hi" });
+  // Adds what's missing; what's already on the phone wins.
+  assert.deepEqual(summary, { days: 2, lifts: 1, body: 1, notes: 1, restored: false });
+  assert.deepEqual(state.days["2026-12-01"], { date: "2026-12-01", rope: true, walk: true, note: "hi" });
   assert.equal(state.lifts.length, 2); assert.equal(state.lifts[0].sets[0].kg, 1); // existing id kept
-  assert.deepEqual(state.body.map((b) => [b.date, b.kg]).sort(), [["2026-12-01", 79], ["2026-12-03", 78]]);
+  assert.deepEqual(state.body.map((b) => [b.date, b.kg]).sort(), [["2026-12-01", 80], ["2026-12-03", 78]]);
   assert.deepEqual(state.custom.map((c) => c.name), ["Mine", "Other"]);
-  assert.equal(state.settings.cycle.length, cur.settings.cycle.length); // no settings in backup: unchanged
-  const withSettings = mergeBackup(cur, { ...incoming, settings: { cycle: { length: 6 } } }, TODAY).state;
-  assert.equal(withSettings.settings.cycle.length, 6);
+  // Settings and an edited plan on the phone are kept.
+  const edited = { ...cur, program: { name: "Mine", days: Array.from({ length: 7 }, () => ({ name: "x", exercises: [] })) }, settings: { ...cur.settings, goalKg: 95 } };
+  const kept = mergeBackup(edited, { ...incoming, settings: { cycle: { length: 6 } }, program: { name: "Theirs", days: Array.from({ length: 7 }, () => ({ name: "y", exercises: [] })) } }, TODAY).state;
+  assert.equal(kept.settings.cycle.length, cur.settings.cycle.length);
+  assert.equal(kept.settings.goalKg, 95);
+  assert.equal(kept.program.name, "Mine");
+  // An invalid plan in a backup never wipes yours.
+  assert.equal(mergeBackup(edited, { days: {}, program: { days: [1, 2] } }, TODAY).state.program.name, "Mine");
+  // A backup's plan is used when you never edited yours.
+  assert.equal(mergeBackup(cur, { days: {}, program: { name: "Theirs", days: Array.from({ length: 7 }, () => ({ name: "y", exercises: [] })) } }, TODAY).state.program.name, "Theirs");
+});
+
+test("mergeBackup into an empty phone restores everything", () => {
+  const { state, summary } = mergeBackup(migrate({}, TODAY), { days: { "2026-12-01": { rope: true } }, settings: { goalKg: 90, cycle: { length: 6 } } }, TODAY);
+  assert.equal(summary.restored, true);
+  assert.equal(state.settings.goalKg, 90);
+  assert.equal(state.settings.cycle.length, 6);
 });
 
 test("createStore: load, pre-v2 backup, update, subscribe", () => {
@@ -128,7 +143,7 @@ test("createStore: import, export, wipe, draft", () => {
   const events = [];
   store.subscribe((i) => events.push(i));
   const summary = store.importData({ days: { "2026-12-02": { rope: true } }, lifts: [{ id: "z", ex: "X", date: "2026-12-02", sets: [{ kg: 1, r: 1 }] }] });
-  assert.deepEqual(summary, { days: 1, lifts: 1, body: 0, notes: 0 });
+  assert.deepEqual(summary, { days: 1, lifts: 1, body: 0, notes: 0, restored: true });
   assert.deepEqual(events.at(-1), { import: true });
   assert.equal(store.state.lifts.length, 1);
   assert.equal(JSON.parse(storage.getItem(KEY)).lifts.length, 1);
@@ -149,4 +164,24 @@ test("createStore: import, export, wipe, draft", () => {
   store.wipe();
   assert.equal(store.state.lifts.length, 0); assert.equal(store.draft.get(), null);
   assert.deepEqual(events.at(-1), { wipe: true });
+});
+
+test("unreadable stored data is kept aside before anything overwrites it", () => {
+  const storage = memoryStorage({ [KEY]: "{not json" });
+  const store = createStore({ storage, today: () => "2026-12-07" });
+  store.load();
+  store.update((s) => { s.notes["2026-12-07"] = "x"; });
+  assert.equal(storage.getItem(CORRUPT_KEY), "{not json");
+});
+
+test("reload picks up data saved by another tab and notifies", () => {
+  const storage = memoryStorage();
+  const a = createStore({ storage, today: () => "2026-12-07" }), b = createStore({ storage, today: () => "2026-12-07" });
+  a.load(); b.load();
+  let seen = null;
+  b.subscribe((info) => { seen = info; });
+  a.update((s) => { s.notes["2026-12-07"] = "from a"; });
+  b.reload();
+  assert.equal(b.state.notes["2026-12-07"], "from a");
+  assert.deepEqual(seen, { external: true });
 });

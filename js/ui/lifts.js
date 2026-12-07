@@ -15,7 +15,15 @@ const V = { ex: "", date: "", auto: true, rows: [], dirty: false, editing: null,
 let ctx, root, redrawChart;
 
 const PAGE = 30;
-const METRICS = [["e1rm", "e1RM"], ["top", "Top set"], ["volume", "Volume"], ["reps", "Reps"]];
+// Progress metrics per exercise kind: [key in liftSeries, button label, unit].
+const METRICS = {
+  weight: [["e1rm", "e1RM", "kg"], ["top", "Top set", "kg"], ["volume", "Volume", "kg"], ["reps", "Reps", "reps"]],
+  bodyweight: [["bestReps", "Best set", "reps"], ["reps", "Total reps", "reps"], ["top", "Added kg", "kg"]],
+  band: [["bestReps", "Best set", "reps"], ["reps", "Total reps", "reps"]],
+  time: [["bestSec", "Longest set", "s"], ["secs", "Total time", "s"]],
+  cardio: [["min", "Minutes", "min"], ["km", "Distance", "km"]]
+};
+const metricsFor = (kind) => METRICS[kind] || METRICS.weight;
 const RESTS = [[60, "1:00"], [90, "1:30"], [120, "2:00"], [180, "3:00"]];
 const RIRS = [0, 1, 2, 3, 4, 5];
 const store = () => ctx.store;
@@ -201,9 +209,12 @@ function save() {
     else s.lifts.push({ id, ex: V.ex, date: V.date, ts: Date.now(), sets, ...(deload ? { deload: true } : {}) });
   });
   const pr = progression.prMap(store().state.lifts).has(id);
+  const savedDate = V.date;
+  // After editing an old entry, go back to logging today.
+  if (editing) { V.date = today; V.auto = true; }
   V.editing = null; V.dirty = false; V.rows = prefill();
   drawSets(); render();
-  say(`${editing ? "Updated" : "Saved"} ${fmt(V.date)}${pr ? " · New PR" : ""}`);
+  say(`${editing ? "Updated" : "Saved"} ${fmt(savedDate)}${pr ? " · New PR" : ""}`);
 }
 
 function startEdit(id) {
@@ -217,7 +228,7 @@ function startEdit(id) {
 }
 
 function cancelEdit() {
-  V.editing = null; V.dirty = false; V.rows = prefill();
+  V.editing = null; V.dirty = false; V.date = ctx.today(); V.auto = true; V.rows = prefill();
   say("");
   drawSets(); render();
 }
@@ -270,23 +281,28 @@ function renderEditorBar() {
 
 function renderProgress() {
   const state = store().state, series = progression.liftSeries(state, V.ex), kind = kindOf();
-  const m = V.metric, unit = m === "reps" ? "reps" : "kg";
+  const list = metricsFor(kind);
+  if (!list.some((x) => x[0] === V.metric)) V.metric = list[0][0];
+  const [m, label, unit] = list.find((x) => x[0] === V.metric);
   const pts = series.map((p) => ({ date: p.date, value: p[m] })).filter((p) => p.value > 0);
-  const f = m === "volume" || m === "reps" ? (v) => int(v) : (v) => kgStr(round1(v));
-  const label = METRICS.find((x) => x[0] === m)[1];
+  const f = unit === "s" ? (v) => secStr(Math.round(v)) : unit === "km" ? (v) => String(round1(v)) : m === "volume" || unit === "reps" || unit === "min" ? (v) => int(v) : (v) => kgStr(round1(v));
+  const unitText = unit === "s" ? "" : ` ${unit}`;
   V.chart = { pts, f, label };
-  root.querySelectorAll("[data-metric]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.metric === m)));
+  const seg = $("#lf-metrics", root), sig = list.map((x) => x[0]).join();
+  if (seg.dataset.sig !== sig) { seg.dataset.sig = sig; seg.innerHTML = list.map(([k, t]) => `<button type="button" data-metric="${k}" aria-pressed="false">${t}</button>`).join(""); }
+  seg.querySelectorAll("[data-metric]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.metric === m)));
 
   let trend = "";
   if (pts.length >= 2) {
     const d = pts.at(-1).value - pts[0].value;
-    const arrow = Math.abs(d) < 0.05 ? "No change" : `${d > 0 ? "▲ +" : "▼ −"}${f(Math.abs(d))} ${unit}`;
+    const arrow = Math.abs(d) < 0.05 ? "No change" : `${d > 0 ? "▲ +" : "▼ −"}${f(Math.abs(d))}${unitText}`;
     trend = `${arrow} since ${fmt(pts[0].date)} · ${plural(pts.length, "session")}`;
   } else trend = pts.length ? "1 session logged so far." : "No sessions logged for this exercise yet.";
   $("#lf-trend", root).textContent = trend;
 
   const best = progression.bestE1rm(state, V.ex);
-  $("#lf-best", root).textContent = best && kind !== "cardio" ? `Best e1RM: ${kgStr(round1(best.value))} kg (${fmt(best.date)})` : "";
+  $("#lf-e1rm-note", root).hidden = kind !== "weight";
+  $("#lf-best", root).textContent = best && kind === "weight" ? `Best e1RM: ${kgStr(round1(best.value))} kg (${fmt(best.date)})` : "";
 
   // Rep records: for each distinct weight, the most reps done at it or heavier.
   const recs = [];
@@ -366,12 +382,12 @@ const SKELETON = `
   </div>
   <section class="card" aria-labelledby="lf-prog-h">
     <h3 id="lf-prog-h">Progress</h3>
-    <div class="seg" role="group" aria-label="Progress metric">${METRICS.map(([k, t]) => `<button type="button" data-metric="${k}" aria-pressed="false">${t}</button>`).join("")}</div>
+    <div class="seg" id="lf-metrics" role="group" aria-label="Progress metric"></div>
     <div class="fig small" id="lf-fig"><svg id="lf-chart" role="img" aria-label="Progress chart"></svg></div>
     <p class="lf-trend" id="lf-trend"></p>
     <p class="muted" id="lf-best"></p>
     <div id="lf-recs-wrap"><span class="kicker">Rep records</span><ul class="lf-recs" id="lf-recs"></ul></div>
-    <p class="muted small">e1RM is an estimate from your best set (Epley, up to 12 reps). Warm-ups and partial reps are not counted.</p>
+    <p class="muted small" id="lf-e1rm-note">e1RM is an estimate from your best set (Epley, up to 12 reps). Warm-ups and partial reps are not counted.</p>
   </section>
   <div class="row between lf-hist-head">
     <h3>History</h3>

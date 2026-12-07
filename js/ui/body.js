@@ -4,7 +4,7 @@ import * as stats from "../core/stats.js";
 import { $, on, toast } from "./dom.js";
 import { lineChart, autoChart } from "./chart.js";
 
-const V = { date: "", auto: true, metric: "kg", all: false, chart: null, msg: "" };
+const V = { date: "", auto: true, editing: false, metric: "kg", all: false, chart: null, msg: "" };
 let ctx, root, redrawChart;
 
 // Field id suffix, label, unit shown in the log, sane input range.
@@ -57,6 +57,8 @@ function save() {
   const entry = readForm();
   if (typeof entry === "string") return say(entry, true);
   ctx.store.update((s) => { s.body = s.body.filter((b) => b.date !== entry.date).concat(entry); });
+  // After editing an old entry from the log, go back to today's entry.
+  if (V.editing) { V.editing = false; V.date = ctx.today(); V.auto = true; }
   fillForm();
   say(`Saved ${fmt(entry.date)}`);
 }
@@ -167,7 +169,7 @@ const actions = {
   save,
   goal: () => ctx.go("settings"),
   all: () => { V.all = !V.all; renderLog(); },
-  edit: (el) => { V.date = el.dataset.date; V.auto = V.date === ctx.today(); fillForm(); say(""); $("#bd-date", root).scrollIntoView({ block: "center", behavior: "smooth" }); },
+  edit: (el) => { V.date = el.dataset.date; V.auto = V.date === ctx.today(); V.editing = !V.auto; fillForm(); say(""); $("#bd-date", root).scrollIntoView({ block: "center", behavior: "smooth" }); },
   del: (el) => removeEntry(el.dataset.date)
 };
 
@@ -184,7 +186,7 @@ export default {
     on(el, "change", "#bd-metric", (e, sel) => { V.metric = sel.value; renderChart(); });
     on(el, "change", "#bd-date", (e, inp) => {
       if (!inp.value) { inp.value = V.date; return; }
-      V.date = inp.value > ctx.today() ? ctx.today() : inp.value;
+      V.date = inp.value > ctx.today() ? ctx.today() : inp.value; V.editing = false;
       V.auto = V.date === ctx.today();
       fillForm(); say("");
     });

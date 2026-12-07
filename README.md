@@ -83,7 +83,9 @@ Live at **https://azurety.github.io/traininglog/**
 Data lives in the browser's storage under the key `trainingLog.v1` (an in-progress
 workout under `trainingLog.draft`). The first time version 3 opens, it upgrades your
 data in place and keeps an untouched copy of the old data under
-`trainingLog.v1.pre-v2`. Use **More → Export backup** regularly, and always before
+`trainingLog.v1.pre-v2`. Importing a backup into a phone that already has data only adds
+what's missing and never overwrites your entries, plan or settings; into an empty phone it
+restores everything. Use **More → Export backup** regularly, and always before
 clearing Chrome data or switching phones. Uninstalling the app or clearing site data
 deletes everything.
 

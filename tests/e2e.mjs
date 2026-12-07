@@ -1,5 +1,6 @@
 // Browser test: serves the app, opens it in Chromium, clicks through every tab in
-// light and dark mode and runs the main flows across views. Fails on any console error.
+// light and dark mode and runs the main flows across views (workout, deload, import,
+// offline, swaps and resuming a workout). Fails on any console error.
 // Run: npm run e2e            (PORT=8123 SHOTS=1 npm run e2e to save screenshots)
 import http from "node:http";
 import fs from "node:fs";
@@ -132,10 +133,47 @@ async function main() {
     await context.close();
   }
 
+  // 6. Swaps and additions: a note survives an in-workout swap, a resumed workout picks up
+  //    swaps and additions made on Today, and a timed exercise is added with a time target.
+  {
+    const { context, page } = await open("swaps");
+    const pick = async (name) => {
+      await page.waitForSelector("dialog[open] input[type=search]");
+      await page.fill("dialog[open] input[type=search]", name);
+      await page.click(`dialog[open] [data-pick="${name}"]`);
+    };
+    await page.click('#p-today [data-act="start"]');
+    await page.waitForSelector("dialog.full[open]");
+    await page.fill("dialog.full #sx-note-0", "knee felt fine");
+    await page.click('dialog.full [data-act="swap"][data-i="0"]');
+    await pick("Goblet squat");
+    await page.waitForTimeout(150);
+    check((await page.textContent('dialog.full [data-card="0"]')).includes("Goblet squat"), "in-workout swap not applied");
+    check(await page.inputValue("dialog.full #sx-note-0") === "knee felt fine", "note lost when swapping in the workout");
+    await page.click("dialog.full [data-close]");
+    await page.waitForFunction(() => !document.querySelector("dialog.full"));
+    // Swap the second exercise and add a plank on Today, then resume.
+    await page.click('#p-today [data-act="swap"][data-i="1"]');
+    await pick("Dumbbell Romanian deadlift");
+    await page.waitForTimeout(150);
+    await page.click('#p-today [data-act="add"]');
+    await pick("Plank");
+    await page.waitForTimeout(150);
+    check(/Plank[\s\S]*\d+–\d+ s/.test(await page.textContent("#p-today")), "added Plank has no time target on Today");
+    await page.click('#p-today [data-act="start"]');
+    await page.waitForSelector("dialog.full[open]");
+    const cards = await page.$$eval("dialog.full [data-card] .sx-title b", (bs) => bs.map((b) => b.textContent));
+    check(cards[0] === "Goblet squat", `resumed workout lost the in-workout swap (got ${cards[0]})`);
+    check(cards[1] === "Dumbbell Romanian deadlift", `resumed workout ignored the swap made on Today (got ${cards[1]})`);
+    check(cards.includes("Plank"), "resumed workout is missing the exercise added on Today");
+    check(await page.inputValue("dialog.full #sx-note-0").catch(() => "") === "knee felt fine", "note lost after resuming");
+    await context.close();
+  }
+
   await browser.close();
   server.close();
   if (errors.length) { console.error("E2E FAILED:\n" + errors.join("\n")); process.exit(1); }
-  console.log(`E2E OK: tabs (light + dark), workout, deload week, import, offline${SHOTS ? `; screenshots in ${SHOTS}` : ""}`);
+  console.log(`E2E OK: tabs (light + dark), workout, deload week, import, offline, swaps and resume${SHOTS ? `; screenshots in ${SHOTS}` : ""}`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main().catch((e) => { console.error(e); process.exit(1); });

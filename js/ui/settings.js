@@ -156,7 +156,7 @@ function backupHtml() {
       <label class="btn small ghost" for="set-import">Import backup</label>
       <input id="set-import" class="vh" type="file" accept="application/json,.json" data-f="import">
     </div>
-    <p class="muted">Importing adds anything missing and keeps what you already have.</p>
+    <p class="muted">Importing adds anything missing and keeps what you already have. On an empty phone it restores everything, including your plan and settings.</p>
     <div class="row" style="margin-top:14px"><button type="button" class="btn small danger" data-act="wipe">Delete all data</button></div>
   </section>`;
 }
@@ -173,7 +173,8 @@ async function importBackup(file) {
   if (!file) return;
   try {
     const sum = ctx.store.importData(JSON.parse(await file.text()));
-    toast(`Imported ${plural(sum.lifts, "lift")}, ${plural(sum.days, "day")}, ${plural(sum.body, "body entry", "body entries")}`);
+    const what = `${plural(sum.lifts, "lift")}, ${plural(sum.days, "day")}, ${plural(sum.body, "body entry", "body entries")}`;
+    toast(sum.restored ? `Backup restored: ${what}, plan and settings.` : `Added ${what}. Your plan, settings and existing entries were kept.`);
   } catch (e) {
     toast("That file isn't a Training Log backup. Pick a file you exported from this app.");
   }

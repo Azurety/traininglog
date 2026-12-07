@@ -1,5 +1,5 @@
 // Bootstrap: load data, mount every view, route between tabs, keep the date fresh.
-import { createStore } from "./core/store.js";
+import { createStore, KEY } from "./core/store.js";
 import { setCustomExercises } from "./core/library.js";
 import { todayStr, fmt, esc } from "./core/util.js";
 import { ui, $, $$, toast } from "./ui/dom.js";
@@ -75,6 +75,11 @@ VIEWS.forEach((v) => {
 
 // Re-render after every change. Custom exercises must be refreshed first.
 store.subscribe(() => { setCustomExercises(store.state.custom); renderHeader(); renderCurrent(); });
+
+// Another tab or window saved: take its data, so this one doesn't overwrite it.
+window.addEventListener("storage", (e) => {
+  if (e.key === KEY || e.key === null) safe(() => store.reload(), "syncing");
+});
 
 // New day while the app was open (or resumed from the background).
 function checkDay() {

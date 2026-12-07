@@ -228,3 +228,18 @@ test("suggest: increase needs the prescribed sets at the top weight; RIR and ass
   assert.equal(p.action, "increase");
   assert.ok(p.kg < 30);
 });
+
+test("liftSeries charts timed and cardio work too", () => {
+  const s = migrate({ lifts: [
+    { id: "p1", ex: "Plank", date: "2026-12-01", sets: [{ kg: 0, r: 0, sec: 30 }, { kg: 0, r: 0, sec: 40 }] },
+    { id: "p2", ex: "Plank", date: "2026-12-03", sets: [{ kg: 0, r: 0, sec: 45 }] },
+    { id: "w1", ex: "Treadmill walk", date: "2026-12-05", sets: [{ kg: 0, r: 0, sec: 1800, km: 3.2 }] },
+    { id: "u1", ex: "Push-ups", date: "2026-12-05", sets: [{ kg: 0, r: 12 }, { kg: 0, r: 10 }] }
+  ] }, TODAY);
+  const plank = liftSeries(s, "Plank");
+  assert.deepEqual(plank.map((p) => [p.bestSec, p.secs]), [[40, 70], [45, 45]]);
+  const walk = liftSeries(s, "Treadmill walk")[0];
+  assert.equal(walk.min, 30); assert.equal(walk.km, 3.2);
+  const pu = liftSeries(s, "Push-ups")[0];
+  assert.equal(pu.bestReps, 12); assert.equal(pu.reps, 22);
+});

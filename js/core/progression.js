@@ -13,9 +13,12 @@ export const workingSets = (lift) => (lift.sets || []).filter((s) => !s.warmup);
 
 /** { top, volume, reps, e1rm, sets, secs, partials } over working sets (partials never count as reps). */
 export function liftStats(lift) {
-  const out = { top: 0, volume: 0, reps: 0, e1rm: 0, sets: 0, secs: 0, partials: 0 };
+  const out = { top: 0, volume: 0, reps: 0, e1rm: 0, sets: 0, secs: 0, partials: 0, bestReps: 0, bestSec: 0, km: 0 };
   workingSets(lift).forEach((s) => {
     const kg = Number(s.kg) || 0, r = Number(s.r) || 0;
+    out.bestReps = Math.max(out.bestReps, r);
+    out.bestSec = Math.max(out.bestSec, Number(s.sec) || 0);
+    out.km += Number(s.km) || 0;
     out.top = Math.max(out.top, kg);
     out.volume += kg * r;
     out.reps += r;
@@ -193,9 +196,11 @@ export function liftSeries(state, ex) {
   const byDay = new Map();
   liftsFor(state, ex).forEach((l) => {
     const st = liftStats(l);
-    const cur = byDay.get(l.date) || { date: l.date, e1rm: 0, top: 0, volume: 0, reps: 0, sets: 0 };
+    const cur = byDay.get(l.date) || { date: l.date, e1rm: 0, top: 0, volume: 0, reps: 0, sets: 0, bestReps: 0, bestSec: 0, secs: 0, min: 0, km: 0 };
     cur.e1rm = Math.max(cur.e1rm, st.e1rm); cur.top = Math.max(cur.top, st.top);
     cur.volume += st.volume; cur.reps += st.reps; cur.sets += st.sets;
+    cur.bestReps = Math.max(cur.bestReps, st.bestReps); cur.bestSec = Math.max(cur.bestSec, st.bestSec);
+    cur.secs += st.secs; cur.min = cur.secs / 60; cur.km += st.km;
     byDay.set(l.date, cur);
   });
   return [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date));

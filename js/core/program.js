@@ -2,6 +2,7 @@
 // (RIR ramp + deload week). Pure functions over the state; no DOM.
 
 import { DEFAULT_PROGRAM } from "../../data/plan.js";
+import { getExercise } from "./library.js";
 import { clone, mondayOf, shift, daysBetween, dow, rangeStr, secStr, isNum } from "./util.js";
 
 export const DAY_TYPES = { gym: "Gym", home: "Home", cardio: "Cardio", rest: "Rest" };
@@ -59,6 +60,14 @@ export function formatSlot(slot, { sets, rir } = {}) {
   if (rir != null) out += ` @ RIR ${rir}`;
   if (slot.note) out += ` · ${slot.note}`;
   return out;
+}
+
+/** A sensible new slot for an exercise, based on how it is logged (reps, a timed hold or cardio minutes). */
+export function defaultSlot(name) {
+  const kind = getExercise(name)?.kind;
+  if (kind === "cardio") return { ex: name, sets: 1, sec: [1200, 1800] };
+  if (kind === "time") return { ex: name, sets: 3, sec: [30, 45] };
+  return { ex: name, sets: 3, reps: [8, 12] };
 }
 
 // ---------- program ----------
@@ -226,14 +235,15 @@ export function slotsFor(state, dateStr) {
   const out = day.exercises.map((slot, index) => {
     let ex = slot.ex;
     if (slot.rotate.length && week.enabled) ex = slot.rotate[(Math.max(week.block, 1) - 1) % slot.rotate.length];
+    const base = ex; // after rotation, before a one-off swap
     const swap = swaps[slot.ex] ?? swaps[ex];
     const swapped = !!swap && swap !== ex;
     if (swap) ex = swap;
-    return { ...slot, index, planned: slot.ex, ex, swapped, added: false, follows: slot.cycle ?? day.type === "gym" };
+    return { ...slot, index, planned: slot.ex, base, ex, swapped, added: false, follows: slot.cycle ?? day.type === "gym" };
   });
   (Array.isArray(d.added) ? d.added : []).forEach((a) => {
     const slot = parseSlot(a);
-    out.push({ ...slot, index: out.length, planned: slot.ex, swapped: false, added: true, follows: slot.cycle === true });
+    out.push({ ...slot, index: out.length, planned: slot.ex, base: slot.ex, swapped: false, added: true, follows: slot.cycle === true });
   });
   return out;
 }

@@ -36,7 +36,15 @@ to each other through `ctx.go()` and the store. Every module is an ES module.
 
 ## Data model (`localStorage["trainingLog.v1"]`)
 
-The key name is historical; do not change it. `version` tracks the schema.
+The key name is historical; do not change it. `version` tracks the schema. Other keys:
+`trainingLog.draft` (the workout in progress), `trainingLog.v1.pre-v2` (an untouched copy of
+the data from before the v2 upgrade) and `trainingLog.v1.unreadable` (a copy of stored text
+that failed to parse, kept before anything can overwrite it). When another tab saves, the
+`storage` event makes this tab `store.reload()` so it never writes over newer data.
+
+Importing a backup (`mergeBackup`): into an empty phone it restores everything, plan and
+settings included. Otherwise it only adds what is missing (new days, lifts by id, body
+entries and notes for new dates); what is already on the phone wins.
 
 ```js
 state = {
@@ -195,6 +203,8 @@ export default {
 `ctx = { store, go(viewId, params), today() }`. Views may also export `dayChanged(ctx)`, called
 when the date rolls over while the app is open. Workout mode (`session.js`) is a full-screen dialog
 opened from Today; it keeps its in-progress state in `store.draft` and tells Today about changes
-with a `session-change` event on `document`. Shared UI helpers live in `js/ui/dom.js`,
+with a `session-change` event on `document`. When a draft is resumed it is reconciled with
+`slotsFor()`: swaps, additions and plan edits made since are applied to cards with no work on
+them; cards with ticked or typed sets or a note are kept as they are. Shared UI helpers live in `js/ui/dom.js`,
 `guide.js`, `picker.js` and `timer.js` (see JSDoc there). Views style themselves in
 `css/<view>.css` using the tokens from `css/base.css`.

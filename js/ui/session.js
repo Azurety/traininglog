@@ -1,7 +1,7 @@
 // Full-screen workout mode: one card per exercise, set rows with a big ✓, warm-ups,
 // plate maths, the rest timer, a draft that survives closing, and a summary on finish.
 import { esc, uid, fmt, kgStr, isNum, plural, sum } from "../core/util.js";
-import { slotsFor, dayTemplate, cycleWeek, parseSlot } from "../core/program.js";
+import { slotsFor, dayTemplate, cycleWeek, parseSlot, defaultSlot } from "../core/program.js";
 import { suggest, warmupSets, platesFor, prMap, workingSets } from "../core/progression.js";
 import { exerciseOrStub } from "../core/library.js";
 import { on, openDialog, confirmAsk, toast } from "./dom.js";
@@ -41,7 +41,7 @@ function buildExercise(ctx, slot, date) {
   const warm = s.settings.warmups && exercise.plates && target > 0
     ? warmupSets(target, { barKg: s.settings.barKg }).map((w) => ({ kg: kgStr(w.kg), r: String(w.r), done: false })) : [];
   return {
-    id: uid(), slot, planned: slot.planned || slot.ex, orig: slot.ex, ex: slot.ex, added: !!slot.added,
+    id: uid(), slot, planned: slot.planned || slot.ex, orig: slot.base || slot.planned || slot.ex, ex: slot.ex, added: !!slot.added,
     display: sug.display, reason: sug.reason, kind, rest: sug.rest, rirTarget: sug.rir, deload: sug.deload,
     plates: !!exercise.plates && kind === "weight", hasRirCol: kind === "weight" || kind === "bodyweight" || kind === "band",
     warm, warmOpen: false, sets, note: "", open: false, storeEx: slot.ex
@@ -49,6 +49,29 @@ function buildExercise(ctx, slot, date) {
 }
 
 const complete = (x) => x.sets.length > 0 && x.sets.every((t) => t.done);
+
+/** Has the user done anything on this card (ticked or typed a set, or written a note)? */
+const worked = (x) => x.sets.some((t) => t.done || t.touched) || (x.warm || []).some((t) => t.done) || !!(x.note || "").trim();
+
+/**
+ * Bring a resumed draft in line with the day's plan as it is now (swaps, added
+ * exercises or plan edits made on Today since the workout started). Cards with
+ * work on them are kept exactly as they are.
+ */
+function reconcile(ctx, W, date) {
+  const used = new Set(), out = [];
+  slotsFor(ctx.store.state, date).forEach((slot) => {
+    const i = W.exercises.findIndex((x, k) => !used.has(k) && (slot.added ? x.added && x.storeEx === slot.ex : !x.added && x.planned === slot.planned));
+    if (i < 0) { out.push(buildExercise(ctx, slot, date)); return; }
+    used.add(i);
+    const x = W.exercises[i];
+    if (worked(x) || x.ex === slot.ex) out.push(x);
+    else out.push({ ...buildExercise(ctx, slot, date), open: x.open });
+  });
+  W.exercises.forEach((x, k) => { if (!used.has(k) && worked(x)) out.push(x); });
+  if (!out.some((x) => x.open)) { const first = out.find((x) => !complete(x)); if (first) first.open = true; }
+  W.exercises = out;
+}
 
 function newWorkout(ctx, date) {
   const exercises = slotsFor(ctx.store.state, date).map((slot) => buildExercise(ctx, slot, date));
@@ -143,6 +166,7 @@ export function openSession(ctx, date) {
     return null;
   }
   const W = draft && Array.isArray(draft.exercises) ? { date, startedAt: draft.startedAt || Date.now(), exercises: draft.exercises } : newWorkout(ctx, date);
+  if (draft && Array.isArray(draft.exercises)) reconcile(ctx, W, date);
   const S = { ctx, W };
   const day = dayTemplate(store.state, date), week = cycleWeek(store.state.settings.cycle, date);
   const block = week.enabled && !week.beforeStart && week.week ? (week.deload ? `<span class="badge deload">Deload week</span>` : `<span class="badge acc">${esc(week.label)} · RIR ${week.rir}</span>`) : "";
@@ -248,7 +272,7 @@ export function openSession(ctx, date) {
     if (name === x.ex) return;
     const touched = x.sets.some((t) => t.done || t.touched);
     if (touched) { x.ex = name; x.kind = kindOf(name); }
-    else { const keep = { open: x.open, orig: x.orig, planned: x.planned, added: x.added, storeEx: x.storeEx }; Object.assign(x, buildExercise(ctx, { ...x.slot, ex: name }, date), keep, { slot: x.slot }); }
+    else { const keep = { open: x.open, orig: x.orig, planned: x.planned, added: x.added, storeEx: x.storeEx, note: x.note, warmOpen: x.warmOpen }; Object.assign(x, buildExercise(ctx, { ...x.slot, ex: name }, date), keep, { slot: x.slot }); }
     store.update((s) => {
       const dd = (s.days[date] = Object.assign(s.days[date] || {}, { date }));
       if (x.added) { const a = (dd.added || []).find((it) => it.ex === x.storeEx); if (a) a.ex = name; x.storeEx = name; }
@@ -260,12 +284,12 @@ export function openSession(ctx, date) {
   async function addExercise() {
     const name = await pickExercise({ title: "Add exercise" });
     if (!name) return;
-    const slot = { ...parseSlot({ ex: name, sets: 3, reps: [8, 12] }), index: W.exercises.length, planned: name, swapped: false, added: true, follows: false };
+    const slot = { ...parseSlot(defaultSlot(name)), index: W.exercises.length, planned: name, swapped: false, added: true, follows: false };
     const x = buildExercise(ctx, slot, date);
     W.exercises.forEach((y) => { if (!complete(y)) y.open = false; });
     x.open = true;
     W.exercises.push(x);
-    store.update((s) => { const dd = (s.days[date] = Object.assign(s.days[date] || {}, { date })); dd.added = [...(dd.added || []), { ex: name, sets: 3, reps: [8, 12] }]; });
+    store.update((s) => { const dd = (s.days[date] = Object.assign(s.days[date] || {}, { date })); dd.added = [...(dd.added || []), defaultSlot(name)]; });
     save(); renderList();
     q(`[data-card="${W.exercises.length - 1}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
   }

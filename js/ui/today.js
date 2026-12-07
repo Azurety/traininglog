@@ -1,6 +1,6 @@
 // The Today tab: day navigation, check-offs, readiness, the day's plan and the workout entry point.
 import { esc, fmt, shift, mondayOf, dow, kgStr, isNum, clamp } from "../core/util.js";
-import { habitsFor, needs, dayTemplate, slotsFor, cycleWeek, deloadNow } from "../core/program.js";
+import { habitsFor, needs, dayTemplate, slotsFor, cycleWeek, deloadNow, defaultSlot } from "../core/program.js";
 import { suggest } from "../core/progression.js";
 import { deloadSignals } from "../core/stats.js";
 import { canonicalName } from "../core/library.js";
@@ -183,7 +183,7 @@ const unswap = (i) => { const slot = slotsFor(state(), date())[i]; change((d) =>
 
 async function addExercise() {
   const name = await pickExercise({ title: "Add exercise" });
-  if (name) change((d) => { d.added = [...(d.added || []), { ex: name, sets: 3, reps: [8, 12] }]; });
+  if (name) change((d) => { d.added = [...(d.added || []), defaultSlot(name)]; });
 }
 
 function removeAdded(k) {

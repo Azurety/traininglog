@@ -2,7 +2,7 @@
 // exercise library and daily habits. Every edit is saved immediately.
 import { esc, clone, fmt, fmtShort, DN, DAY_NAMES, uid, plural, rangeStr } from "../core/util.js";
 import * as program from "../core/program.js";
-import { MUSCLES, getExercise } from "../core/library.js";
+import { MUSCLES } from "../core/library.js";
 import { plannedMuscleSets, MUSCLE_GUIDE } from "../core/stats.js";
 import { TEMPLATES } from "../../data/templates.js";
 import { $, on, toast, confirmAsk, openDialog } from "./dom.js";
@@ -23,13 +23,20 @@ const num = (v) => (v === "" || v == null || !Number.isFinite(Number(v)) ? null 
 
 // ---------- editing ----------
 /** Change the plan. The first edit copies the normalized default into state.program. */
+// Only the latest change can be undone: an older Undo would restore a stale snapshot
+// and silently throw away the edits made after it.
+let closeUndo = () => {};
+function offerUndo(msg, restore) {
+  closeUndo();
+  closeUndo = msg ? toast(msg, { action: "Undo", onAction: restore }) : () => {};
+}
 function editProgram(fn, undoMsg) {
   const prev = clone(state().program);
   ctx.store.update((s) => { const p = clone(program.getProgram(s)); fn(p); s.program = p; });
-  if (undoMsg) toast(undoMsg, { action: "Undo", onAction: () => ctx.store.update((s) => { s.program = prev; }) });
+  offerUndo(undoMsg, () => ctx.store.update((s) => { s.program = prev; }));
 }
 const editSlot = (d, i, fn, undoMsg) => editProgram((p) => { const s = p.days[d].exercises[i]; if (s) fn(s, p.days[d]); }, undoMsg);
-const editCycle = (fn) => ctx.store.update((s) => { s.settings.cycle = fn(s.settings.cycle); });
+const editCycle = (fn) => { closeUndo(); ctx.store.update((s) => { s.settings.cycle = fn(s.settings.cycle); }); };
 
 // ---------- training block ----------
 function deloadText(c) {
@@ -75,7 +82,7 @@ function blockHtml() {
 
 function blockAction(act) {
   const cycle = state().settings.cycle, today = ctx.today(), prev = clone(cycle);
-  const undo = (msg) => toast(msg, { action: "Undo", onAction: () => editCycle(() => prev) });
+  const undo = (msg) => offerUndo(msg, () => editCycle(() => prev));
   if (act === "block-on") editCycle((c) => ({ ...c, enabled: true }));
   else if (act === "deload-now") { editCycle((c) => program.deloadNow(c, today)); undo("This week is now a deload."); }
   else if (act === "postpone") { editCycle((c) => program.postponeDeload(c, today)); undo("Deload pushed back a week."); }
@@ -205,14 +212,15 @@ function templatePreview(tpl) {
 function openTemplates() {
   const body = TEMPLATES.map((t) => `<article class="card plan-tpl"><h3>${esc(t.name)}</h3><p class="muted">${esc(t.description)}</p>${templatePreview(t)}
     <button type="button" class="btn small" data-tpl="${esc(t.id)}">Use this plan</button></article>`).join("");
-  const dlg = openDialog({ title: "Load a template", sub: "Replaces your weekly plan. You can undo it.", body });
+  const dlg = openDialog({ title: "Load a template", sub: "Replaces your weekly days and exercises. Habits stay. You can undo it.", body });
   on(dlg.body, "click", "[data-tpl]", async (e, el) => {
     const tpl = TEMPLATES.find((t) => t.id === el.dataset.tpl);
     dlg.close();
-    if (!tpl || !(await confirmAsk(`Replace your current plan with "${tpl.name}"? Your logged workouts are not affected.`, { title: "Load this template?", ok: "Load template" }))) return;
+    if (!tpl || !(await confirmAsk(`Replace your weekly plan with "${tpl.name}"? Your habits and logged workouts are kept.`, { title: "Load this template?", ok: "Load template" }))) return;
     const prev = clone(state().program);
-    ctx.store.update((s) => { s.program = structuredClone(tpl.program); });
-    toast(`Loaded "${tpl.name}".`, { action: "Undo", onAction: () => ctx.store.update((s) => { s.program = prev; }) });
+    // The template brings its days; your habits (walk, rope, …) stay as they are.
+    ctx.store.update((s) => { s.program = { ...clone(tpl.program), habits: clone(program.getProgram(s).habits) }; });
+    offerUndo(`Loaded "${tpl.name}".`, () => ctx.store.update((s) => { s.program = prev; }));
   });
 }
 
@@ -312,8 +320,7 @@ function moveSlot(d, i, by) {
 async function addExercise(d) {
   const name = await pickExercise({ title: "Add exercise" });
   if (!name) return;
-  const timed = getExercise(name)?.kind === "time";
-  editProgram((p) => { p.days[d].exercises.push(timed ? { ex: name, sets: 3, sec: [30, 45] } : { ex: name, sets: 3, reps: [8, 12] }); });
+  editProgram((p) => { p.days[d].exercises.push(program.defaultSlot(name)); });
 }
 
 async function pickInto(d, i, field, title) {
@@ -359,7 +366,7 @@ const ACTIONS = {
     if (!yes) return;
     const prev = clone(state().program);
     ctx.store.update((s) => { s.program = null; });
-    toast("Plan reset to default.", { action: "Undo", onAction: () => ctx.store.update((s) => { s.program = prev; }) });
+    offerUndo("Plan reset to default.", () => ctx.store.update((s) => { s.program = prev; }));
   }),
   templates: openTemplates,
   browse: () => pickExercise({ title: "Exercise library", allowCreate: true }).then((n) => { if (n) openGuide(n); }),
