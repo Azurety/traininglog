@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#141416">
+<title>Training Log</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <h1>Training log</h1>
+    <span class="muted" id="today-label"></span>
+  </header>
+
+  <section class="hero" aria-label="This week">
+    <div class="streak"><span class="big" id="streak-n">0</span><span id="streak-t">day streak</span></div>
+    <div class="week" id="week"></div>
+    <div class="hero-note" id="week-t"></div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-t="today" aria-selected="true">Today</button>
+    <button role="tab" data-t="lifts" aria-selected="false">Lifts</button>
+    <button role="tab" data-t="body" aria-selected="false">Body</button>
+    <button role="tab" data-t="more" aria-selected="false">More</button>
+  </nav>
+
+  <!-- TODAY -->
+  <section class="pane on" id="p-today">
+    <div class="row"><label class="muted" for="day-pick">Day</label><input type="date" id="day-pick"></div>
+    <h2 id="day-title"></h2>
+    <div id="checks"></div>
+    <h3 id="plan-title"></h3>
+    <p class="muted" id="plan-note"></p>
+    <ol class="plan" id="plan-list"></ol>
+  </section>
+
+  <!-- LIFTS -->
+  <section class="pane" id="p-lifts">
+    <h2>Log a lift</h2>
+    <div class="field"><label for="ex">Exercise</label><select id="ex"></select></div>
+    <div class="last" id="last"></div>
+    <div class="set-head muted"><span></span><span>Weight (kg)</span><span>Reps</span><span></span></div>
+    <div id="sets"></div>
+    <div class="row">
+      <button class="btn ghost" id="add-set">+ Set</button>
+      <button class="btn" id="save-lift">Save lift</button>
+    </div>
+    <div class="timer">
+      <span class="muted">Rest timer</span>
+      <button class="chip" data-sec="60">1:00</button>
+      <button class="chip" data-sec="90">1:30</button>
+      <button class="chip" data-sec="120">2:00</button>
+      <span class="timer-n" id="timer-n"></span>
+    </div>
+    <h3>History</h3>
+    <ul class="log" id="lift-log"></ul>
+  </section>
+
+  <!-- BODY -->
+  <section class="pane" id="p-body">
+    <h2>Body stats</h2>
+    <p class="muted">Weigh in weekly, same morning, before eating. Waist every two weeks.</p>
+    <div class="grid">
+      <div class="field"><label for="b-date">Date</label><input type="date" id="b-date"></div>
+      <div class="field"><label for="b-kg">Weight (kg)</label><input type="number" inputmode="decimal" step="0.1" id="b-kg"></div>
+      <div class="field"><label for="b-waist">Waist (cm)</label><input type="number" inputmode="decimal" step="0.5" id="b-waist"></div>
+      <div class="field"><label for="b-fat">Body fat (%)</label><input type="number" inputmode="decimal" step="0.1" id="b-fat"></div>
+      <div class="field"><label for="b-muscle">Muscle mass (kg)</label><input type="number" inputmode="decimal" step="0.1" id="b-muscle"></div>
+      <div class="field"><label for="b-visceral">Visceral fat</label><input type="number" inputmode="decimal" step="0.5" id="b-visceral"></div>
+    </div>
+    <button class="btn wide" id="save-body">Save</button>
+    <div class="row chart-pick">
+      <label class="muted" for="metric">Chart</label>
+      <select id="metric">
+        <option value="kg">Weight (kg)</option>
+        <option value="waist">Waist (cm)</option>
+        <option value="fat">Body fat (%)</option>
+        <option value="muscle">Muscle mass (kg)</option>
+        <option value="visceral">Visceral fat</option>
+      </select>
+    </div>
+    <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Body stat trend"></svg></div>
+    <ul class="log" id="body-log"></ul>
+  </section>
+
+  <!-- MORE -->
+  <section class="pane" id="p-more">
+    <h2>Backup</h2>
+    <p>Your data is stored only on this phone, in this browser. Export a backup now and then, and before you clear browser data or change phones.</p>
+    <div class="row">
+      <button class="btn" id="export">Export backup</button>
+      <label class="btn ghost" for="import">Import backup</label>
+      <input type="file" id="import" accept="application/json,.json" hidden>
+    </div>
+    <p class="muted" id="backup-msg"></p>
+    <h2>Install</h2>
+    <p>In Chrome, tap ⋮ then <b>Add to Home screen</b> or <b>Install app</b>. It then opens full screen and works offline.</p>
+    <h2>Danger zone</h2>
+    <button class="btn ghost" id="wipe">Delete all data</button>
+  </section>
+
+</div>
+<script src="plan.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
