@@ -280,18 +280,25 @@ function habitsHtml() {
 
 // ---------- rendering ----------
 const SECTIONS = [["block", blockHtml], ["week", weekHtml], ["volume", volumeHtml], ["library", libraryHtml], ["habits", habitsHtml]];
+let pointerDown = false;                         // a press is in progress: don't swap the buttons under the finger
+let deferNext = false;                           // a field just lost focus: let focus settle before re-rendering
 const typing = (el) => !!document.activeElement && el.contains(document.activeElement) && document.activeElement.matches("input:not([type=checkbox]), textarea, select");
 
 /** Re-render each section unless its HTML is unchanged or the user is typing in it. */
 function renderSections() {
   SECTIONS.forEach(([id, build]) => {
     const el = $(`#plan-${id}`, root);
-    if (!el || typing(el)) return;
+    if (!el || typing(el) || pointerDown) return;
     const html = build();
     if (html === last[id]) return;
     last[id] = html;
     el.innerHTML = html;
   });
+}
+
+function render() {
+  if (deferNext) { deferNext = false; setTimeout(renderSections, 0); return; }
+  renderSections();
 }
 
 // ---------- events ----------
@@ -327,7 +334,7 @@ function removeSlot(d, i) {
 function habitById(p, id) { return p.habits.find((h) => h.id === id); }
 
 const ACTIONS = {
-  "toggle-day": ({ d }) => { expanded.has(d) ? expanded.delete(d) : expanded.add(d); renderSections(); },
+  "toggle-day": ({ d }) => { expanded.has(d) ? expanded.delete(d) : expanded.add(d); pointerDown = false; renderSections(); },
   type: ({ d, v }) => editProgram((p) => { p.days[d].type = v; }),
   "sets-dec": ({ d, i }) => editSlot(d, i, (s) => { s.sets = Math.max(1, s.sets - 1); }),
   "sets-inc": ({ d, i }) => editSlot(d, i, (s) => { s.sets = Math.min(30, s.sets + 1); }),
@@ -416,7 +423,15 @@ function onField(el) {
 function bind() {
   on(root, "click", "[data-act]", (e, el) => { const f = ACTIONS[el.dataset.act]; if (f) f(at(el), el); });
   on(root, "input", "[data-f]", (e, el) => { if (TEXT_FIELDS.has(el.dataset.f)) onField(el); });
-  on(root, "change", "[data-f]", (e, el) => { if (!TEXT_FIELDS.has(el.dataset.f)) onField(el); else renderSections(); });
+  on(root, "change", "[data-f]", (e, el) => {
+    deferNext = true;
+    if (!TEXT_FIELDS.has(el.dataset.f)) onField(el); else render();
+    deferNext = false;
+  });
+  root.addEventListener("pointerdown", () => { pointerDown = true; });
+  const released = () => { if (pointerDown) { pointerDown = false; setTimeout(renderSections, 0); } };
+  document.addEventListener("pointerup", released);
+  document.addEventListener("pointercancel", released);
   root.addEventListener("toggle", (e) => {
     const key = e.target.dataset && e.target.dataset.key;
     if (key) { e.target.open ? openRotate.add(key) : openRotate.delete(key); }
@@ -433,5 +448,5 @@ export default {
     el.innerHTML = SECTIONS.map(([id]) => `<div id="plan-${id}"></div>`).join("");
     bind();
   },
-  render() { renderSections(); }
+  render
 };
