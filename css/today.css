@@ -1,0 +1,62 @@
+/* Hero card (js/ui/hero.js) */
+#hero .hero-streak { display: flex; align-items: baseline; gap: 10px; font-weight: 600; }
+#hero .hero-streak .big { font-size: 72px; color: var(--acc); line-height: .9; }
+#hero .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+#hero .wd { border-radius: 10px; padding: 6px 0; min-height: 52px; text-align: center; font-size: 12px; border: 2px solid color-mix(in srgb, var(--bg) 25%, transparent); background: none; color: inherit; }
+#hero .wd b { display: block; font-size: 20px; }
+#hero .wd.done { background: var(--acc-fill); border-color: var(--acc-fill); color: #fff; }
+#hero .wd.part { border-color: var(--acc); }
+#hero .wd.today { outline: 2px solid var(--bg); outline-offset: 2px; }
+#hero .hero-note { font-size: 14px; opacity: .75; }
+#hero .hero-block { background: color-mix(in srgb, var(--bg) 12%, transparent); border: 0; border-radius: 10px; padding: 8px 12px; min-height: 40px; text-align: left; color: inherit; font-size: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#hero .hero-block.deload { font-weight: 600; }
+#hero .hero-block .badge.deload { background: var(--deload-soft); color: var(--deload); }
+
+/* Today tab */
+#p-today .td-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+#p-today .td-nav h2 { flex: 1; margin: 0; font-size: 22px; text-align: center; }
+#p-today .td-nav .icon-btn { width: 44px; height: 44px; font-size: 20px; }
+#p-today .td-date { width: 44px; height: 44px; padding: 0; opacity: .9; }
+#p-today .td-back { margin: -6px 0 8px; text-align: center; }
+#p-today .cta { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--acc-soft); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; }
+#p-today .cta > div { display: grid; gap: 2px; }
+#p-today .cta .btn { flex: none; }
+#p-today .note .row { margin: 8px 0 0; }
+#p-today .note ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* Readiness */
+#p-today .ready { background: var(--card); border-radius: 14px; padding: 10px 14px; margin-bottom: 12px; }
+#p-today .ready summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+#p-today .ready-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+#p-today .ready .seg { background: var(--bg); }
+#p-today .ready .seg button[aria-pressed="true"] { background: var(--card2); }
+#p-today .ready .note { margin: 10px 0 0; }
+
+/* Check-offs (ported from the old app) */
+#p-today .chk { display: flex; align-items: center; gap: 14px; background: var(--card); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; min-height: 64px; }
+#p-today .chk input[type=checkbox] { appearance: none; width: 30px; height: 30px; border: 2px solid var(--mute); border-radius: 8px; flex: none; display: grid; place-items: center; margin: 0; padding: 0; background: none; }
+#p-today .chk input[type=checkbox]:checked { background: var(--acc-fill); border-color: var(--acc-fill); }
+#p-today .chk input[type=checkbox]:checked::after { content: ""; width: 8px; height: 14px; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg) translate(-1px, -2px); }
+#p-today .chk input[type=checkbox]:disabled { opacity: .5; }
+#p-today .chk .t { flex: 1; cursor: pointer; }
+#p-today .chk .t b { display: block; }
+#p-today .chk .num { width: 84px; text-align: right; flex: none; }
+#p-today .chk .chk-guide { flex: none; width: 34px; height: 34px; }
+
+/* Plan for the day */
+#p-today .tp-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 18px 0 4px; }
+#p-today .tp-head h3 { margin: 0; }
+#p-today .tp { list-style: none; margin: 0 0 10px; padding: 0; border-top: 1px solid var(--line); }
+#p-today .tp li { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); padding: 4px 0; }
+#p-today .tp-main { flex: 1; text-align: left; background: none; border: 0; padding: 8px 0; min-height: 52px; display: grid; gap: 1px; color: inherit; }
+#p-today .tp-main b { font-weight: 700; }
+#p-today .tp-main .tp-sug { font-size: 14px; color: var(--mute); }
+#p-today .tp-main .tp-sug b { color: var(--ink); }
+#p-today .tp-done { color: var(--ok); font-weight: 800; margin-left: 4px; }
+#p-today .tp .btn.small { flex: none; }
+#p-today .tp .del { flex: none; }
+#p-today .start { margin: 12px 0; }
+#p-today .start .btn { width: 100%; }
+#p-today .day-note { margin-top: 14px; }
+#p-today .day-note textarea { min-height: 72px; }
+#p-today .day-note label { font-size: 14px; color: var(--mute); }
