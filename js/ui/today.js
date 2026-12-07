@@ -12,7 +12,7 @@ import { deloadRule } from "./hero.js";
 
 let ctx = null, root = null, sel = null; // sel = null follows today
 const cache = new Map();
-let noteTimer = null;
+let noteTimer = null, readyOpen = false;
 
 const date = () => sel || ctx.today();
 const isFuture = () => date() > ctx.today();
@@ -67,7 +67,7 @@ function readyHtml(dt) {
       <div class="seg" role="group" aria-labelledby="rd-${k}">${opts.map((o, i) => `<button type="button" data-ready="${k}" data-v="${i + 1}" aria-pressed="${Number(r[k]) === i + 1}">${o}</button>`).join("")}</div>
     </div>`).join("");
   const hint = avg != null && avg <= 1.7 ? `<div class="note">Lighter loads or fewer sets are fine today. Warm up first, then decide how it feels.</div>` : "";
-  return `<details class="ready"${vals.length ? " open" : ""}><summary>How are you today? <span class="muted">&nbsp;optional</span></summary>${rows}${hint}</details>`;
+  return `<details class="ready"${vals.length || readyOpen ? " open" : ""}><summary>How are you today? <span class="muted">&nbsp;optional</span></summary>${rows}${hint}</details>`;
 }
 
 function checksHtml(dt) {
@@ -224,7 +224,7 @@ export default {
         <button type="button" class="icon-btn" data-act="next" aria-label="Next day">›</button>
       </div>
       <div class="row between"><button type="button" class="link td-back" id="td-back" data-act="now" hidden>Back to today</button>
-        <label class="vh" for="td-date">Pick a date</label><input type="date" id="td-date" class="td-date-in"></div>
+        <label class="vh" for="td-date">Pick a date</label><input type="date" id="td-date"></div>
       <div id="td-cta"></div><div id="td-banners"></div><div id="td-ready"></div><div id="td-checks"></div>
       <div id="td-plan"></div><div id="td-start" class="start"></div>
       <div class="day-note"><label for="td-note">Notes for this day</label><textarea id="td-note" placeholder="How did it go?"></textarea></div>`;
@@ -247,6 +247,7 @@ export default {
       else if (a === "resume-other") openSession(ctx, b.dataset.d);
       else if (a === "discard-other") confirmAsk("Discard the unfinished workout? Its entered sets will be lost.", { title: "Discard workout", ok: "Discard" }).then((ok) => { if (ok) { ctx.store.draft.clear(); render(); } });
     });
+    el.addEventListener("toggle", (e) => { if (e.target.classList?.contains("ready")) readyOpen = e.target.open; }, true);
     on(el, "click", "[data-guide]", (e, b) => openGuide(b.dataset.guide));
     on(el, "click", "[data-ready]", (e, b) => setReady(b.dataset.ready, Number(b.dataset.v)));
     on(el, "change", "[data-hab]", (e, b) => setHabit(b.dataset.hab, b.checked));

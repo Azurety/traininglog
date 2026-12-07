@@ -16,7 +16,7 @@
 #p-today .td-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 #p-today .td-nav h2 { flex: 1; margin: 0; font-size: 22px; text-align: center; }
 #p-today .td-nav .icon-btn { width: 44px; height: 44px; font-size: 20px; }
-#p-today .td-date { width: 44px; height: 44px; padding: 0; opacity: .9; }
+#p-today #td-date { margin-left: auto; min-height: 40px; }
 #p-today .td-back { margin: -6px 0 8px; text-align: center; }
 #p-today .cta { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--acc-soft); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; }
 #p-today .cta > div { display: grid; gap: 2px; }

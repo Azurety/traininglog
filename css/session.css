@@ -1,1 +1,35 @@
-/* Styles for the session view. */
+/* Full-screen workout mode (js/ui/session.js) */
+dialog.sess .dlg-top { padding: 12px 8px 0 16px; margin: 0; }
+dialog.sess .dlg-top h2 { margin: 2px 0 0; font-size: 22px; }
+dialog.sess .dlg-body { padding: 0; }
+.sess-inner { max-width: 640px; margin: 0 auto; padding: 0 16px 110px; }
+.sess-bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px; background: var(--bg); padding: 8px 0; border-bottom: 1px solid var(--line); margin-bottom: 12px; flex-wrap: wrap; }
+.sess-time { font-size: 22px; font-weight: 800; }
+.sess-bar .btn { min-height: 44px; padding: 8px 20px; }
+
+.sx { background: var(--card); border-radius: 16px; padding: 12px 14px; margin-bottom: 12px; }
+.sx.finished { background: var(--ok-soft); }
+.sx-top { display: flex; align-items: center; gap: 8px; }
+.sx-title { flex: 1; text-align: left; background: none; border: 0; padding: 6px 0; min-height: 48px; color: inherit; display: grid; gap: 1px; }
+.sx-title b { font-size: 18px; }
+.sx-tick { color: var(--ok); font-weight: 800; }
+.sx-reason { margin: 2px 0 10px; font-size: 14px; color: var(--mute); }
+.sx-warm { margin-bottom: 8px; }
+.sx-plates { margin: -2px 0 8px; font-size: 14px; color: var(--mute); }
+.sx-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px; }
+.sx-note { width: 100%; }
+
+.sx .set-head, .sx .set-row { grid-template-columns: 1.6em minmax(0, 1fr) minmax(0, 1fr) 52px; gap: 8px; }
+.sx .set-head.rir, .sx .set-row.rir { grid-template-columns: 1.6em minmax(0, 1fr) minmax(0, 1fr) 60px 52px; }
+.sx .set-head.pt, .sx .set-row.pt { grid-template-columns: 1.6em minmax(0, 1fr) minmax(0, 1fr) 56px 52px; }
+.sx .set-head.rir.pt, .sx .set-row.rir.pt { grid-template-columns: 1.6em minmax(0, 1fr) minmax(0, 1fr) 56px 56px 52px; }
+.sx .set-head.one, .sx .set-row.one { grid-template-columns: 1.6em minmax(0, 1fr) 52px; }
+.sx .set-row input, .sx .set-row select { min-height: 48px; font-size: 18px; font-weight: 600; padding: 8px 8px; }
+.sx .set-row select { padding: 8px 2px; }
+.sx .set-row .sx-ok { min-height: 48px; width: 52px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--mute); font-size: 22px; font-weight: 800; padding: 0; }
+.sx .set-row.done .sx-ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+.sx .set-row.done input, .sx .set-row.done select { background: var(--ok-soft); }
+.sx .set-row.warmup input { background: var(--warn-soft); border-color: transparent; }
+.sx .set-row.warmup.done input { background: var(--ok-soft); }
+
+.sess-foot { margin-top: 18px; display: grid; gap: 4px; }
