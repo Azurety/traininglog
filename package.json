@@ -1,0 +1,11 @@
+{
+  "name": "traininglog",
+  "private": true,
+  "type": "module",
+  "description": "Offline training log PWA. No build step; these scripts are only for tests.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "e2e": "node tests/e2e.mjs",
+    "serve": "python3 -m http.server 8000"
+  }
+}

@@ -2,14 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#141416">
-<meta name="description" content="A private, offline training log for the weekly plan: check-offs, lifts, progress, body stats and a Sunday review.">
+<meta name="description" content="A private, offline training log: weekly plan, workouts, progression, deloads, body stats and a Sunday review.">
 <title>Training Log</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/today.css">
+<link rel="stylesheet" href="css/session.css">
+<link rel="stylesheet" href="css/lifts.css">
+<link rel="stylesheet" href="css/body.css">
+<link rel="stylesheet" href="css/review.css">
+<link rel="stylesheet" href="css/plan.css">
+<link rel="stylesheet" href="css/settings.css">
 </head>
 <body>
 <div class="wrap">
@@ -19,175 +26,25 @@
     <span class="muted" id="today-label"></span>
   </header>
 
-  <main>
-  <section class="hero" aria-label="This week">
-    <div class="streak"><span class="big" id="streak-n">0</span><span id="streak-t">day streak</span></div>
-    <div class="week" id="week"></div>
-    <div class="hero-note" id="week-t"></div>
-  </section>
+  <section class="hero" id="hero" aria-label="This week"></section>
 
-  <nav class="tabs" role="tablist" aria-label="Sections">
-    <button role="tab" data-t="today" aria-selected="true">Today</button>
-    <button role="tab" data-t="lifts" aria-selected="false">Lifts</button>
-    <button role="tab" data-t="body" aria-selected="false">Body</button>
-    <button role="tab" data-t="week" aria-selected="false">Review</button>
-    <button role="tab" data-t="more" aria-selected="false">More</button>
-  </nav>
+  <nav class="tabs" role="tablist" aria-label="Sections" id="tabs"></nav>
 
-  <!-- TODAY -->
-  <section class="pane on" id="p-today" role="tabpanel" aria-label="Today">
-    <div class="cta" id="review-cta" hidden>
-      <div><b>Sunday review</b><span class="muted">Look back at the week before you plan the next one.</span></div>
-      <button class="btn" data-open-review>Review week</button>
-    </div>
-    <div class="row"><label class="muted" for="day-pick">Day</label><input type="date" id="day-pick"></div>
-    <h2 id="day-title"></h2>
-    <div id="checks"></div>
-    <h3 id="plan-title"></h3>
-    <p class="muted" id="plan-note"></p>
-    <ol class="plan" id="plan-list"></ol>
-  </section>
-
-  <!-- LIFTS -->
-  <section class="pane" id="p-lifts" role="tabpanel" aria-label="Lifts">
-    <h2>Log a lift</h2>
-    <div class="grid">
-      <div class="field"><label for="ex">Exercise</label><select id="ex"></select></div>
-      <div class="field"><label for="l-date">Date</label><input type="date" id="l-date"></div>
-    </div>
-    <div class="last-row">
-      <div class="last" id="last"></div>
-      <button class="chip" id="ex-guide">Form guide</button>
-    </div>
-    <div class="set-head muted"><span></span><span>Weight (kg)</span><span>Reps</span><span></span></div>
-    <div id="sets"></div>
-    <div class="row">
-      <button class="btn ghost" id="add-set">+ Set</button>
-      <button class="btn" id="save-lift">Save lift</button>
-    </div>
-    <p class="muted" id="lift-msg" role="status"></p>
-    <div class="timer">
-      <span class="muted">Rest timer</span>
-      <button class="chip" data-sec="60">1:00</button>
-      <button class="chip" data-sec="90">1:30</button>
-      <button class="chip" data-sec="120">2:00</button>
-      <span class="timer-n" id="timer-n"></span>
-    </div>
-
-    <section class="card progress" aria-labelledby="progress-title">
-      <div class="row between">
-        <div>
-          <h3 id="progress-title">Progress</h3>
-          <p class="muted" id="lift-pr"></p>
-        </div>
-        <select id="lift-metric" aria-label="Progress metric">
-          <option value="e1rm">Estimated 1RM</option>
-          <option value="top">Top set</option>
-          <option value="volume">Volume</option>
-          <option value="reps">Total reps</option>
-        </select>
-      </div>
-      <div class="fig small" id="lift-fig"><svg id="lift-chart" role="img" aria-label="Lift progress trend"></svg></div>
-      <p class="muted" id="lift-trend"></p>
-    </section>
-
-    <div class="row between hist-head">
-      <h3>History</h3>
-      <label class="muted toggle"><input type="checkbox" id="hist-only"> Only this exercise</label>
-    </div>
-    <ul class="log" id="lift-log"></ul>
-  </section>
-
-  <!-- BODY -->
-  <section class="pane" id="p-body" role="tabpanel" aria-label="Body">
-    <h2>Body stats</h2>
-    <p class="muted">Weigh in weekly, same morning, before eating. Waist every two weeks.</p>
-    <div class="grid">
-      <div class="field"><label for="b-date">Date</label><input type="date" id="b-date"></div>
-      <div class="field"><label for="b-kg">Weight (kg)</label><input type="number" inputmode="decimal" step="0.1" id="b-kg"></div>
-      <div class="field"><label for="b-waist">Waist (cm)</label><input type="number" inputmode="decimal" step="0.5" id="b-waist"></div>
-      <div class="field"><label for="b-fat">Body fat (%)</label><input type="number" inputmode="decimal" step="0.1" id="b-fat"></div>
-      <div class="field"><label for="b-muscle">Muscle mass (kg)</label><input type="number" inputmode="decimal" step="0.1" id="b-muscle"></div>
-      <div class="field"><label for="b-visceral">Visceral fat</label><input type="number" inputmode="decimal" step="0.5" id="b-visceral"></div>
-    </div>
-    <button class="btn wide" id="save-body">Save</button>
-    <p class="muted" id="body-msg" role="status"></p>
-    <div class="row chart-pick">
-      <label class="muted" for="metric">Chart</label>
-      <select id="metric">
-        <option value="kg">Weight (kg)</option>
-        <option value="waist">Waist (cm)</option>
-        <option value="fat">Body fat (%)</option>
-        <option value="muscle">Muscle mass (kg)</option>
-        <option value="visceral">Visceral fat</option>
-      </select>
-    </div>
-    <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Body stat trend"></svg></div>
-    <ul class="log" id="body-log"></ul>
-  </section>
-
-  <!-- WEEKLY REVIEW -->
-  <section class="pane" id="p-week" role="tabpanel" aria-label="Weekly review">
-    <div class="week-nav">
-      <button class="btn ghost nav" id="wk-prev" aria-label="Previous week">‹</button>
-      <div class="week-nav-t">
-        <h2 id="wk-title">This week</h2>
-        <span class="muted" id="wk-range"></span>
-        <button class="link" id="wk-now" hidden>Jump to this week</button>
-      </div>
-      <button class="btn ghost nav" id="wk-next" aria-label="Next week">›</button>
-    </div>
-    <div id="wk-summary"></div>
-    <h3>Daily check-ins</h3>
-    <div class="wk-days" id="wk-days"></div>
-    <h3>Lifts</h3>
-    <ul class="log" id="wk-lifts"></ul>
-    <h3>Notes</h3>
-    <p class="muted">A line or two for future you. Saved on this device with the rest of your data.</p>
-    <textarea id="wk-note" rows="5" aria-label="Weekly notes" placeholder="What went well? What will you repeat or change next week?"></textarea>
-  </section>
-
-  <!-- MORE -->
-  <section class="pane" id="p-more" role="tabpanel" aria-label="More">
-    <h2>Backup</h2>
-    <p>Your data is stored only on this phone, in this browser. Export a backup now and then, and before you clear browser data or change phones.</p>
-    <div class="row">
-      <button class="btn" id="export">Export backup</button>
-      <label class="btn ghost" for="import">Import backup</label>
-      <input type="file" id="import" accept="application/json,.json" hidden>
-    </div>
-    <p class="muted" id="backup-msg"></p>
-    <h2>Install</h2>
-    <p>In Chrome, tap ⋮ then <b>Add to Home screen</b> or <b>Install app</b>. It then opens full screen and works offline.</p>
-    <h2>About</h2>
-    <p class="muted">Training Log v2 · <a href="https://github.com/Azurety/traininglog" target="_blank" rel="noopener">Source on GitHub</a></p>
-    <h2>Danger zone</h2>
-    <button class="btn ghost" id="wipe">Delete all data</button>
-  </section>
+  <main id="main">
+    <section class="pane" id="p-today" role="tabpanel" aria-label="Today"></section>
+    <section class="pane" id="p-lifts" role="tabpanel" aria-label="Lifts"></section>
+    <section class="pane" id="p-body" role="tabpanel" aria-label="Body"></section>
+    <section class="pane" id="p-review" role="tabpanel" aria-label="Weekly review"></section>
+    <section class="pane" id="p-plan" role="tabpanel" aria-label="Plan"></section>
+    <section class="pane" id="p-settings" role="tabpanel" aria-label="Settings"></section>
   </main>
 
+  <noscript><p>This app needs JavaScript.</p></noscript>
 </div>
 
-<dialog id="guide" aria-labelledby="g-title">
-  <div class="guide-top">
-    <div>
-      <span class="kicker" id="g-pattern"></span>
-      <h2 id="g-title"></h2>
-      <p class="muted" id="g-prescription"></p>
-    </div>
-    <button class="x" id="g-close" aria-label="Close guide">×</button>
-  </div>
-  <p id="g-setup"></p>
-  <h3>Key cues</h3>
-  <ul class="guide-list" id="g-cues"></ul>
-  <h3>Watch for</h3>
-  <ul class="guide-list warn" id="g-mistakes"></ul>
-  <a class="btn ghost wide" id="g-video" href="#" target="_blank" rel="noopener">Find a demo video ↗</a>
-  <p class="muted">General guidance, not personal coaching. Stop if something hurts.</p>
-</dialog>
+<div class="rest" id="rest" hidden></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script src="plan.js"></script>
-<script src="guides.js"></script>
-<script src="app.js"></script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>

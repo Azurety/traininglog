@@ -1,0 +1,72 @@
+/* Plan tab. Everything is scoped to #p-plan. */
+#p-plan .plan-h { margin: 8px 0; }
+#p-plan .plan-h4 { margin: 12px 0 0; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
+
+/* Training block */
+#p-plan .plan-block h3 { margin: 4px 0 10px; }
+#p-plan .plan-weeks { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); gap: 6px; }
+#p-plan .plan-week { background: var(--bg); border: 2px solid transparent; border-radius: 12px; padding: 8px 4px; text-align: center; display: grid; gap: 0; font-size: 12px; line-height: 1.35; }
+#p-plan .plan-week b { font-size: 15px; }
+#p-plan .plan-week.current { border-color: var(--ink); }
+#p-plan .plan-week.deload { background: var(--deload-soft); color: var(--deload); }
+#p-plan .plan-week.deload .muted { color: inherit; opacity: .8; }
+#p-plan .plan-week .muted { font-size: 12px; }
+
+/* Day cards */
+#p-plan .plan-day { padding: 0; overflow: hidden; }
+#p-plan .plan-day-head { width: 100%; background: none; border: 0; display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 56px; text-align: left; }
+#p-plan .plan-wd { width: 2.4em; font-weight: 800; color: var(--link); flex: none; }
+#p-plan .plan-dn { flex: 1; display: grid; line-height: 1.3; }
+#p-plan .plan-dn b { overflow-wrap: anywhere; }
+#p-plan .plan-chev { font-size: 22px; color: var(--mute); transition: transform .15s; }
+#p-plan .plan-day.open .plan-chev { transform: rotate(90deg); }
+#p-plan .plan-editor { padding: 4px 14px 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+#p-plan .plan-editor .seg { flex-wrap: wrap; }
+
+/* Exercise rows */
+#p-plan .plan-exlist { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+#p-plan .plan-ex { background: var(--bg); border-radius: 12px; padding: 10px; display: grid; gap: 8px; }
+#p-plan .plan-ex-top { display: flex; align-items: center; gap: 6px; }
+#p-plan .plan-ex-name { flex: 1; text-align: left; background: none; border: 0; padding: 6px 0; min-height: 40px; font-weight: 700; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; overflow-wrap: anywhere; }
+#p-plan .plan-ex .icon-btn { width: 40px; height: 40px; }
+#p-plan .plan-ex .icon-btn:disabled { opacity: .35; }
+#p-plan .plan-ex-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+#p-plan .plan-ex input[type=text] { width: 100%; }
+#p-plan .plan-ex .stepper input { width: 46px; }
+#p-plan .plan-amount { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#p-plan .plan-amount input { width: 58px; text-align: center; padding: 8px 4px; }
+#p-plan .plan-amount .seg button { padding: 6px 10px; }
+#p-plan .plan-rest { display: inline-flex; align-items: center; gap: 6px; color: var(--mute); font-size: 14px; }
+#p-plan .plan-rest select { padding: 8px 6px; }
+#p-plan .plan-ex .toggle { min-height: 40px; }
+#p-plan .plan-sub { display: grid; gap: 4px; }
+#p-plan .plan-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#p-plan .plan-chip { display: inline-flex; align-items: center; gap: 2px; background: var(--card); border-radius: 999px; padding: 2px 4px 2px 12px; font-size: 14px; }
+#p-plan .plan-chip button { background: none; border: 0; color: var(--mute); font-size: 18px; min-width: 32px; min-height: 32px; }
+#p-plan .plan-chips > .chip { min-height: 36px; padding: 6px 12px; font-size: 14px; background: var(--card); }
+#p-plan .plan-rot summary { cursor: pointer; color: var(--link); font-size: 14px; font-weight: 600; min-height: 36px; display: flex; align-items: center; }
+#p-plan .plan-rot[open] summary { margin-bottom: 4px; }
+
+/* Templates and copy dialogs (rendered in a <dialog>, not inside #p-plan) */
+.plan-tpl { margin-bottom: 12px; }
+.plan-tpl h3 { margin: 0 0 4px; }
+.plan-preview { list-style: none; padding: 0; margin: 8px 0 12px; font-size: 14px; display: grid; gap: 2px; }
+.plan-preview b { display: inline-block; width: 2.6em; }
+.plan-copy { display: flex; flex-wrap: wrap; gap: 8px; }
+.plan-copy .chip { background: var(--card); }
+
+/* Planned volume */
+#p-plan .plan-vol { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+#p-plan .plan-vol-row { display: grid; grid-template-columns: 6.2em minmax(0, 1fr) 2.6em; gap: 8px; align-items: center; font-size: 14px; }
+#p-plan .plan-vol-n { text-align: right; }
+#p-plan .plan-track { position: relative; height: 16px; background: var(--card2); border-radius: 6px; overflow: hidden; display: block; }
+#p-plan .plan-range { position: absolute; top: 0; bottom: 0; background: var(--ok-soft); box-shadow: inset 0 0 0 1px var(--ok); border-radius: 4px; opacity: .9; }
+#p-plan .plan-fill { position: absolute; left: 0; top: 4px; bottom: 4px; background: var(--acc); border-radius: 0 4px 4px 0; }
+#p-plan .plan-tick { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); opacity: .7; }
+
+/* Habits */
+#p-plan .plan-habits { list-style: none; margin: 0 0 10px; padding: 0; }
+#p-plan .plan-habit .field { margin-bottom: 8px; }
+#p-plan .plan-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 6px; }
+#p-plan .plan-days .chip { padding: 8px 0; text-align: center; background: var(--bg); }
+#p-plan .plan-days .chip[aria-pressed="true"] { background: var(--ink); }
